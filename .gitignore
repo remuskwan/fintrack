@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+.turbo/
+*.tsbuildinfo
+
+# Expo
+.expo/
+apps/mobile/.expo/
+apps/mobile/node_modules/
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
