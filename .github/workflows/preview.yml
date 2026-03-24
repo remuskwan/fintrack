@@ -1,0 +1,97 @@
+name: Expo Preview Deployment
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eas-preview:
+    name: EAS Update Preview
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EAS_TOKEN }}
+
+      - name: Publish EAS Update
+        id: eas-update
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+        run: |
+          UPDATE_OUTPUT=$(eas update \
+            --channel preview \
+            --message "PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}" \
+            --non-interactive \
+            --json \
+            2>/dev/null)
+          UPDATE_URL=$(echo "$UPDATE_OUTPUT" | jq -r '.[0].deploymentUrl // "https://expo.dev"')
+          GROUP_ID=$(echo "$UPDATE_OUTPUT" | jq -r '.[0].group // ""')
+          echo "update-url=$UPDATE_URL" >> $GITHUB_OUTPUT
+          echo "group-id=$GROUP_ID" >> $GITHUB_OUTPUT
+
+      - name: Find existing PR comment
+        uses: peter-evans/find-comment@v3
+        id: find-comment
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: github-actions[bot]
+          body-includes: <!-- expo-preview-comment -->
+
+      - name: Post or update PR comment
+        uses: peter-evans/create-or-update-comment@v4
+        with:
+          comment-id: ${{ steps.find-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          edit-mode: replace
+          body: |
+            <!-- expo-preview-comment -->
+            ## Expo Preview Ready
+
+            A preview update has been published for this pull request.
+
+            **Branch:** `${{ github.head_ref }}`
+            **Update group:** `${{ steps.eas-update.outputs.group-id }}`
+            **Commit:** `${{ github.sha }}`
+
+            ### Load in Expo Go
+
+            Scan the QR code below or open the link on your device:
+
+            [![QR Code](https://qr.expo.dev/eas-update?slug=fintrack&projectId=${{ vars.EAS_PROJECT_ID }}&groupId=${{ steps.eas-update.outputs.group-id }})](exp://u.expo.dev/${{ vars.EAS_PROJECT_ID }}?channel-name=preview)
+
+            **Deep link:** `exp://u.expo.dev/${{ vars.EAS_PROJECT_ID }}?channel-name=preview`
+
+            **Dashboard:** ${{ steps.eas-update.outputs.update-url }}
+
+            ---
+            _Updated on push to `${{ github.head_ref }}` — [View workflow run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})_
