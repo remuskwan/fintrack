@@ -33,6 +33,8 @@ const categoryRoutes: FastifyPluginAsync = async (fastify) => {
         icon: body.icon,
         color: body.color,
         parent_id: body.parentId,
+        notes: body.notes,
+        tags: body.tags ?? [],
       })
       .select()
       .single()
@@ -67,6 +69,8 @@ const categoryRoutes: FastifyPluginAsync = async (fastify) => {
         ...(body.name !== undefined && { name: body.name }),
         ...(body.icon !== undefined && { icon: body.icon }),
         ...(body.color !== undefined && { color: body.color }),
+        ...(body.notes !== undefined && { notes: body.notes }),
+        ...(body.tags !== undefined && { tags: body.tags }),
       })
       .eq('id', id)
       .select()

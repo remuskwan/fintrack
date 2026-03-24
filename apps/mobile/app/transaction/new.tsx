@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useCreateTransaction, useParseNaturalLanguage } from '../../hooks/useTransactions'
 import { useAccounts } from '../../hooks/useAccounts'
+import { useCategories } from '../../hooks/useCategories'
 import { today } from '@fintrack/utils'
 
 type Mode = 'manual' | 'natural'
@@ -29,9 +30,16 @@ export default function NewTransactionScreen() {
   const [date, setDate] = useState(today())
   const [nlText, setNlText] = useState('')
   const [selectedAccountId, setSelectedAccountId] = useState<string>()
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>()
 
   const { data: accountsData } = useAccounts()
   const accounts = accountsData?.data ?? []
+
+  const { data: categoriesData } = useCategories()
+  const allCategories = categoriesData?.data ?? []
+  const filteredCategories = allCategories.filter(
+    (c) => c.type === type || c.type === 'both'
+  )
 
   const createTransaction = useCreateTransaction()
   const parseNL = useParseNaturalLanguage()
@@ -72,6 +80,7 @@ export default function NewTransactionScreen() {
         date,
         type,
         currency: 'USD',
+        ...(selectedCategoryId && { categoryId: selectedCategoryId }),
       })
       router.back()
     } catch {
@@ -136,13 +145,13 @@ export default function NewTransactionScreen() {
               <View style={styles.typeToggle}>
                 <TouchableOpacity
                   style={[styles.typeBtn, type === 'expense' && styles.typeBtnExpense]}
-                  onPress={() => setType('expense')}
+                  onPress={() => { setType('expense'); setSelectedCategoryId(undefined) }}
                 >
                   <Text style={[styles.typeBtnText, type === 'expense' && { color: '#fff' }]}>Expense</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.typeBtn, type === 'income' && styles.typeBtnIncome]}
-                  onPress={() => setType('income')}
+                  onPress={() => { setType('income'); setSelectedCategoryId(undefined) }}
                 >
                   <Text style={[styles.typeBtnText, type === 'income' && { color: '#fff' }]}>Income</Text>
                 </TouchableOpacity>
@@ -189,6 +198,32 @@ export default function NewTransactionScreen() {
                     </Text>
                   </TouchableOpacity>
                 ))}
+              </ScrollView>
+
+              <Text style={styles.label}>Category</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                {filteredCategories.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[styles.accountChip, selectedCategoryId === cat.id && styles.accountChipActive]}
+                    onPress={() => setSelectedCategoryId(cat.id)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {cat.color && (
+                        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: cat.color }} />
+                      )}
+                      <Text style={[styles.accountChipText, selectedCategoryId === cat.id && { color: '#fff' }]}>
+                        {cat.icon ? `${cat.icon} ` : ''}{cat.name}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[styles.accountChip, { borderStyle: 'dashed' }]}
+                  onPress={() => router.push('/categories' as never)}
+                >
+                  <Text style={styles.accountChipText}>+ Manage</Text>
+                </TouchableOpacity>
               </ScrollView>
 
               <TouchableOpacity

@@ -8,6 +8,8 @@ export interface Category {
   icon?: string
   color?: string
   parentId?: string
+  notes?: string
+  tags: string[]
   isSystem: boolean
   createdAt: string
   updatedAt: string
@@ -19,10 +21,14 @@ export interface CreateCategoryInput {
   icon?: string
   color?: string
   parentId?: string
+  notes?: string
+  tags?: string[]
 }
 
 export interface UpdateCategoryInput {
   name?: string
   icon?: string
   color?: string
+  notes?: string
+  tags?: string[]
 }
