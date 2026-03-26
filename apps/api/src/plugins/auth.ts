@@ -5,7 +5,8 @@ import { config } from '../config.js'
 
 const authPlugin: FastifyPluginAsync = async (fastify) => {
   await fastify.register(jwt, {
-    secret: config.SUPABASE_JWT_SECRET,
+    secret: config.SUPABASE_JWT_PUBLIC_KEY,
+    verify: { algorithms: ['RS256'] },
   })
 
   // Decorate with authenticate helper

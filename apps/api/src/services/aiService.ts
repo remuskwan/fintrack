@@ -8,7 +8,7 @@ import { config } from '../config.js'
 // In-memory LRU cache for ultra-hot lookups (avoids DB round-trip)
 const memCache = new LRUCache<string, CategorizationResult>({ max: 1000, ttl: 1000 * 60 * 60 })
 
-const supabase = createClient(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, {
+const supabase = createClient(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 })
 
