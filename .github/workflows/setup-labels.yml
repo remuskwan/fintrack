@@ -1,0 +1,39 @@
+name: Setup Labels
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/setup-labels.yml'
+  workflow_dispatch:
+
+jobs:
+  setup-labels:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Create custom labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          create_label() {
+            local name="$1" color="$2" description="$3"
+            gh label create "$name" --color "$color" --description "$description" --repo "$REPO" --force
+          }
+
+          # Type labels
+          create_label "feature"       "0075ca" "New feature or functionality"
+          create_label "backlog"        "e4e669" "Planned but not yet scheduled"
+          create_label "in-progress"   "fbca04" "Actively being worked on"
+          create_label "in-review"     "8b2fc9" "In code review or QA"
+          create_label "blocked"       "b60205" "Blocked by dependency or issue"
+          create_label "high-priority" "d93f0b" "Needs urgent attention"
+          create_label "infrastructure" "0e8a16" "CI/CD, deployment, tooling"
+          create_label "mobile"        "1d76db" "React Native / Expo mobile app"
+          create_label "api"           "5319e7" "Fastify backend / API"
+          create_label "database"      "006b75" "Supabase / PostgreSQL schema"
+
+          echo "Labels created successfully!"
